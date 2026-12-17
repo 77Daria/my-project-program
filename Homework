@@ -123,3 +123,95 @@ if __name__ == '__main__':
     # Сохраняем в CSV
     df.to_csv('books_dataset.csv', index=False, encoding='utf-8')
     print(f'\nСобрано {len(df)} записей. Данные сохранены в books_dataset.csv')
+Eda.py
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Загрузка данных
+df = pd.read_csv('books_dataset.csv')
+
+# --- 3.1 Первичный осмотр ---
+print("--- Первичный осмотр ---")
+print(f"Размер датасета (строки, столбцы): {df.shape}")
+print("\nПервые 5 строк:")
+print(df.head())
+print("\nТипы данных:")
+print(df.dtypes)
+
+# --- 3.2 Проверка качества данных ---
+print("\n--- Проверка качества данных ---")
+print("Пропуски по столбцам:")
+print(df.isna().sum())
+print(f"Дубликаты (полные): {df.duplicated().sum()}")
+
+# --- 3.3 Описательная статистика ---
+print("\n--- Описательная статистика ---")
+print(df.describe())
+
+# --- 3.4 Визуализация ---
+plt.figure(figsize=(12, 5))
+
+# Гистограмма цен
+plt.subplot(1, 2, 1)
+sns.histplot(df['price'], bins=20, kde=True)
+plt.title('Распределение цен на книги')
+plt.xlabel('Цена (£)')
+
+# Столбчатая диаграмма по категориям (Топ-10)
+plt.subplot(1, 2, 2)
+df['category'].value_counts().head(10).plot(kind='bar')
+plt.title('Топ-10 категорий по количеству книг')
+plt.xticks(rotation=45)
+
+plt.tight_layout()
+plt.show()
+
+# --- 3.5 Выбросы (по цене) ---
+Q1 = df['price'].quantile(0.25)
+Q3 = df['price'].quantile(0.75)
+IQR = Q3 - Q1
+lower_bound = Q1 - 1.5 * IQR
+upper_bound = Q3 + 1.5 * IQR
+outliers = df[(df['price'] < lower_bound) | (df['price'] > upper_bound)]
+print(f"\nВыбросы по цене (за пределами {lower_bound:.2f} - {upper_bound:.2f}): {len(outliers)}")
+if not outliers.empty:
+    print(outliers[['title', 'price']])
+
+# --- 3.6 Связи между признаками ---
+print("\n--- Связи между признаками ---")
+# Корреляция между числовыми признаками
+numeric_df = df[['price', 'rating', 'stock']]
+corr_matrix = numeric_df.corr()
+print("Матрица корреляций:")
+print(corr_matrix)
+
+# Тепловая карта корреляций
+plt.figure(figsize=(6, 4))
+sns.heatmap(corr_matrix, annot=True, cmap='coolwarm', fmt=".2f")
+plt.title('Корреляционная матрица')
+plt.show()
+
+# --- Ответы на вопросы для EDA (Вариант 1) ---
+print("\n--- Ответы на вопросы варианта ---")
+
+# 1. Как цена зависит от жанра?
+print("\n1. Средняя цена по жанрам (Топ-5 самых дорогих):")
+print(df.groupby('category')['price'].mean().sort_values(ascending=False).head(5))
+
+# 2. Топ-10 жанров по количеству книг
+print("\n2. Топ-10 жанров по количеству книг:")
+print(df['category'].value_counts().head(10))
+
+# 3. Есть ли связь между рейтингом и ценой?
+print("\n3. Средняя цена книг с разным рейтингом:")
+print(df.groupby('rating')['price'].mean())
+
+# 4. В каких жанрах (при количестве книг >= 20) средний рейтинг самый высокий?
+print("\n4. Средний рейтинг по жанрам (где книг >= 20):")
+genre_stats = df.groupby('category').agg(
+    count=('title', 'count'),
+    avg_rating=('rating', 'mean')
+)
+filtered_stats = genre_stats[genre_stats['count'] >= 20]
+print(filtered_stats.sort_values(by='avg_rating', ascending=False).head(10))
