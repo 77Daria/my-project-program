@@ -1,0 +1,100 @@
+class Transport:
+    """Базовый класс: Средство передвижения"""
+
+    def __init__(self, model, avg_speed, passengers):
+        self.model = model  # Название модели
+        self.avg_speed = avg_speed  # Средняя скорость (км/ч)
+        self.passengers = passengers  # Число пассажиров
+
+    def get_fuel_consumption(self, distance):
+        """Метод получения потребления топлива для данного расстояния.
+        По умолчанию возвращает 0 (для велосипеда)."""
+        return 0
+
+    def get_travel_time(self, distance):
+        """Вычисление времени движения на заданное расстояние (в часах)"""
+        if self.avg_speed <= 0:
+            return float('inf')
+        return distance / self.avg_speed
+
+    def __str__(self):
+        return f"{self.__class__.__name__} '{self.model}' (Скорость: {self.avg_speed} км/ч, Пассажиров: {self.passengers})"
+
+
+class Bicycle(Transport):
+    """Велосипед (не потребляет топливо)"""
+
+    def __init__(self, model, avg_speed, passengers):
+        super().__init__(model, avg_speed, passengers)
+
+    def get_fuel_consumption(self, distance):
+        # Велосипед не использует топливо
+        return 0
+
+
+class Car(Transport):
+    """Автомобиль (расход топлива на 100 км)"""
+
+    def __init__(self, model, avg_speed, passengers, fuel_per_100km):
+        super().__init__(model, avg_speed, passengers)
+        self.fuel_per_100km = fuel_per_100km
+
+    def get_fuel_consumption(self, distance):
+        # Расход топлива = (расстояние / 100) * расход на 100 км
+        return (distance / 100) * self.fuel_per_100km
+
+
+class Truck(Transport):
+    """Грузовик (расход топлива на 100 км, обычно выше)"""
+
+    def __init__(self, model, avg_speed, passengers, fuel_per_100km):
+        super().__init__(model, avg_speed, passengers)
+        self.fuel_per_100km = fuel_per_100km
+
+    def get_fuel_consumption(self, distance):
+        return (distance / 100) * self.fuel_per_100km
+
+
+def main():
+    # Создаем объекты разных типов
+    bike = Bicycle("Stels Navigator", 15, 1)
+    car = Car("Toyota Camry", 90, 4, 8.5)
+    truck = Truck("Volvo FH", 70, 2, 25.0)
+
+    transports = [bike, car, truck]
+
+    print("Доступные средства передвижения:")
+    for i, t in enumerate(transports, 1):
+        print(f"{i}. {t}")
+
+    # Предоставляем пользователю выбор типа объекта
+    try:
+        choice = int(input("\nВыберите транспорт для демонстрации (1-3): ")) - 1
+        if choice < 0 or choice >= len(transports):
+            print("Неверный выбор.")
+            return
+
+        selected_transport = transports[choice]
+
+        distance = float(input("Введите расстояние для поездки (в км): "))
+
+        # Демонстрация работы методов
+        print("\n--- Результаты расчета ---")
+        print(f"Выбранный транспорт: {selected_transport.model}")
+
+        time = selected_transport.get_travel_time(distance)
+        fuel = selected_transport.get_fuel_consumption(distance)
+
+        print(f"Время в пути: {time:.2f} часов")
+
+        if isinstance(selected_transport, Bicycle):
+            print("Потребление топлива: 0 л ")
+        else:
+            print(f"Потребление топлива: {fuel:.2f} литров")
+
+    except ValueError:
+        print("Ошибка ввода: пожалуйста, введите числа.")
+
+
+if __name__ == "__main__":
+main()
